@@ -13,10 +13,10 @@ For test, you additionally need to install `pytest`.
 You can run the converter in the following format.
 
 ```
-python converter.py
+python src/generate_dataset.py
   --source_path <conll-formatted texts>
-  --output_source_dir <output source directory>
-  --convert_method <flat/left/right>
+  --output_path <output source directory>
+  --convert_method <flat/flat_og/left/right/structured>
 ```
 
 If source_path includes the treebank named train/dev/test set, the converted treebank is named according to the original name such as `train.txt`.
@@ -35,9 +35,9 @@ Currently we have four types of labeling methods and you need to choose one from
 Example: Converting a Universal Dependencies corpus via flat conversion and without_label method.
 
 ```
-python converter.py
+python src/generate_dataset.py
   --source_path path/to/ud-treebanks-v2.7/English_EWT
-  --output_source_dir path/to/output_dir
+  --output_path path/to/output_dir
   --convert_method flat
   --without_label
 ```
@@ -46,15 +46,24 @@ python converter.py
 The converter takes two types of parameter: conversion method and labeling policy.
 
 ### Conversion method
-Three types of methods are implemented: flat/left/right.
+Five types of methods are implemented: flat/flat_og/left/right/structured.
 These conversion algorithms work for any dependency structures, so long as they are projective.
 The details of algorithm is described in [Collins et al, 1999](https://www.aclweb.org/anthology/P99-1065.pdf).
 
 In short, flat method converts the dependency tree into the "flat" constituency tree.
 It converts dependents into children in the constituency tree at the same time.
 
+flat_og restores the original upstream flat conversion from
+[`gifdog97/dep-to-const`](https://github.com/gifdog97/dep-to-const), including
+its original POS and merged-POS labeling behavior.
+
 Left/right methods does not convert at the same time. Instead, they merge head and dependent one by one, in left-first or right-first way.
 These methods produce binary tree.
+
+Structured method is a lightweight rule-based alternative that adds local phrase
+depth. It separates clausal subjects from predicates, prefers verb plus object
+grouping over flatter attachment, projects ADP/PP layers for case-marked nominals,
+and keeps discourse or vocative material higher than the core predicate.
 
 ### Labeling policy
 We set following four types of nonterminals attached to resulting constituency tree:

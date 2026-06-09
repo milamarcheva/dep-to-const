@@ -22,7 +22,11 @@ parser.add_argument('--output_path',
                     default='../../../resource/ud-converted')
 
 # method specification parameters
-parser.add_argument('--convert_method', default='flat')
+parser.add_argument(
+    '--convert_method',
+    default='flat',
+    choices=('flat', 'flat_og', 'left', 'right', 'structured'),
+)
 parser.add_argument('--without_label', action='store_true')
 parser.add_argument('--use_pos_label', action='store_true')
 parser.add_argument('--use_merged_pos_label', action='store_true')
@@ -36,6 +40,22 @@ parser.add_argument('--exclude_punct', action='store_true',
                     help='Exclude punctuation from parse and token outputs, except "-"')
 parser.add_argument('--add_root', action='store_true',
                     help='Wrap each generated parse with a top-level ROOT node.')
+
+
+def singleton_wrap_token(sentence, args):
+    # For flat_og without local punctuation filtering, match the upstream
+    # sentence-length check exactly. Other modes keep the repo-local behavior
+    # based on the actually emitted token set.
+    if args.convert_method == 'flat_og' and not args.exclude_punct:
+        raw_tokens = list(sentence)
+        if len(raw_tokens) == 1:
+            return raw_tokens[0]
+        return None
+
+    kept_tokens = sentence_tokens(sentence, args.exclude_punct)
+    if len(kept_tokens) == 1:
+        return kept_tokens[0]
+    return None
 
 
 def convert_conllu_files(args):
@@ -71,9 +91,9 @@ def convert_conllu_files(args):
                     try:
                         phrase_structure = general_converter(
                             converter, sentence, get_nt, args.exclude_punct)
-                        kept_tokens = sentence_tokens(sentence, args.exclude_punct)
-                        if len(kept_tokens) == 1:
-                            phrase_structure = f'({get_nt(kept_tokens[0])} {phrase_structure})'
+                        wrap_token = singleton_wrap_token(sentence, args)
+                        if wrap_token is not None:
+                            phrase_structure = f'({get_nt(wrap_token)} {phrase_structure})'
                         if args.add_root:
                             phrase_structure = f'(ROOT {phrase_structure})'
                         f.write(phrase_structure)
@@ -117,9 +137,9 @@ def convert_conllu_files(args):
                     try:
                         phrase_structure = general_converter(
                             converter, sentence, get_nt, args.exclude_punct)
-                        kept_tokens = sentence_tokens(sentence, args.exclude_punct)
-                        if len(kept_tokens) == 1:
-                            phrase_structure = f'({get_nt(kept_tokens[0])} {phrase_structure})'
+                        wrap_token = singleton_wrap_token(sentence, args)
+                        if wrap_token is not None:
+                            phrase_structure = f'({get_nt(wrap_token)} {phrase_structure})'
                         if args.add_root:
                             phrase_structure = f'(ROOT {phrase_structure})'
                         f.write(phrase_structure)
